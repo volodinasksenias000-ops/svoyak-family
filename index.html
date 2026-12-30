@@ -78,7 +78,7 @@ function initFirebase(){
 }
 async function startHost(){
  show("host");status("hostStatus","Подключаемся и создаём комнату…");
- try{if(!uid)await initFirebase();let code=makeCode();let ref=db.ref("rooms/"+code);while((await ref.once("value")).exists()){code=makeCode();ref=db.ref("rooms/"+code);}
+ try{if(!uid)await initFirebase();let code=makeCode();let ref=db.ref("rooms/"+code);while((await ref.child("public").once("value")).exists()){code=makeCode();ref=db.ref("rooms/"+code);}
  await ref.set({ownerUid:uid,public:{scores:[0,0,0],question:null,answerShown:false,answer:null,updatedAt:Date.now()},private:{answer:""}});
  room=code;role="host";document.getElementById("roomCode").textContent=code;status("hostStatus","Комната создана. Введи этот код на телефоне, подключённом к ТВ.");listenPublic();listenPrivate();
  }catch(e){status("hostStatus","Не удалось создать комнату: "+e.message);}
