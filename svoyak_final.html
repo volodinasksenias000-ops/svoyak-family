@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>СВОЯК — Финальная версия</title>
+<style>
+:root{--bg:#10131d;--panel:#1a2030;--panel2:#242d42;--gold:#f4c45e;--text:#f5f6fb;--muted:#aab3c7;--green:#67d6a0;--red:#ff8585}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#26304a 0,#10131d 55%);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+.wrap{max-width:1100px;margin:auto;padding:20px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.brand{font-weight:900;letter-spacing:.12em;color:var(--gold);font-size:clamp(24px,5vw,42px)}.sub{color:var(--muted);font-size:14px}
+.card{background:rgba(26,32,48,.96);border:1px solid #39445e;border-radius:18px;padding:20px;margin:16px 0;box-shadow:0 12px 35px #0004}
+h1,h2,h3{margin:0 0 12px}h1{font-size:clamp(25px,5vw,42px)}h2{font-size:clamp(21px,4vw,30px)}p{line-height:1.5;color:var(--muted)}
+button,input{font:inherit}button{border:0;border-radius:12px;padding:13px 17px;background:var(--gold);color:#171923;font-weight:800;cursor:pointer}button.secondary{background:var(--panel2);color:var(--text);border:1px solid #46516b}button.good{background:var(--green)}button.danger{background:var(--red)}button:disabled{opacity:.4;cursor:not-allowed}
+input{width:100%;background:#0e1320;border:1px solid #46516b;color:white;border-radius:12px;padding:14px;margin:8px 0 14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>*{flex:1}.hidden{display:none!important}.muted{color:var(--muted)}.code{font-size:clamp(28px,8vw,48px);font-weight:900;letter-spacing:.18em;color:var(--gold)}
+.teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}.team{background:#111827;border:1px solid #3c4965;padding:15px;border-radius:14px}.score{font-size:34px;font-weight:900;color:var(--gold)}
+.board{display:grid;grid-template-columns:repeat(5,minmax(120px,1fr));gap:9px;overflow-x:auto}.category{background:#303c59;padding:12px;border-radius:10px;text-align:center;font-weight:800;min-height:80px;display:grid;place-items:center}.cell{background:#202b43;color:var(--gold);font-size:22px;min-height:66px}.cell.used{opacity:.25;text-decoration:line-through}.question{font-size:clamp(23px,4vw,38px);font-weight:800;line-height:1.25}.answer{border-left:4px solid var(--green);padding:12px;background:#122b27;border-radius:8px;margin-top:14px;font-size:20px}
+.status{padding:10px 13px;border-radius:10px;background:#27334a;color:var(--muted);display:inline-block}.status.ok{color:var(--green)}.status.err{color:var(--red)}
+footer{text-align:center;color:#78839b;font-size:12px;padding:25px}
+@media(max-width:700px){.wrap{padding:13px}.card{padding:15px}.board{grid-template-columns:repeat(5,130px)}button{padding:12px}.teams{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top"><div><div class="brand">СВОЯК</div><div class="sub">ФИНАЛЬНАЯ ВЕРСИЯ · семейная игра</div></div><span id="connection" class="status">Подключение…</span></header>
+<section id="home" class="card">
+<h1>Начинаем игру</h1><p>Планшет ведущей — управление. Телефон у телевизора — публичное табло.</p>
+<div class="row"><button id="hostBtn">Я ведущая · создать игру</button><button class="secondary" id="displayBtn">Показать табло</button></div>
+<div id="displayJoin" class="hidden"><h3 style="margin-top:20px">Подключить табло</h3><label for="joinCode">Код комнаты</label><input id="joinCode" maxlength="5" placeholder="Например, A7K2Q" autocomplete="off"><button id="joinBtn">Подключиться</button></div>
+<div id="homeMsg" class="muted"></div>
+</section>
+<section id="host" class="hidden">
+<div class="card"><div class="row"><div><div class="sub">КОД ИГРЫ</div><div class="code" id="roomCode">-----</div></div><div><div class="sub">СТАТУС</div><div id="hostStatus" class="status">Создание…</div></div></div><p>На телефоне у телевизора нажми «Показать табло» и введи этот код.</p></div>
+<div class="card"><h2>Команды</h2><div class="teams" id="teams"></div><div class="row" style="margin-top:12px"><button class="secondary" id="addTeam">+ Добавить команду</button><button class="secondary" id="renameTeams">Изменить названия</button></div></div>
+<div class="card"><div class="row"><div><div class="sub">ТЕКУЩИЙ РАУНД</div><h2 id="roundName">Раунд 1</h2></div><div><div class="sub">ВОПРОС</div><h2 id="questionValue">Выбери вопрос</h2></div></div><div class="question" id="hostQuestion">Выбери категорию и стоимость на табло ниже.</div><div id="hostAnswer" class="answer hidden"></div><div class="row" style="margin-top:16px"><button id="revealBtn" class="good" disabled>Показать ответ</button><button id="nextRoundBtn" class="secondary">Следующий раунд</button></div></div>
+<div class="card"><h2>Игровое поле</h2><div id="hostBoard" class="board"></div></div>
+<div class="card"><h2>Управление баллами</h2><p>Выбери команду и добавь или сними стоимость текущего вопроса.</p><div class="row"><select id="teamSelect" style="padding:13px;border-radius:10px;background:#101827;color:white;border:1px solid #46516b"></select><button id="plusScore" class="good">+ Баллы</button><button id="minusScore" class="danger">− Баллы</button></div></div>
+</section>
+<section id="display" class="hidden">
+<div class="card" style="text-align:center"><div class="sub">СЕМЕЙНАЯ ВИКТОРИНА</div><h1 id="displayRound">СВОЯК</h1><div class="code" id="displayCode"></div><div class="question" id="displayQuestion">Ожидаем ведущую…</div><div id="displayAnswer" class="answer hidden"></div></div>
+<div class="card"><h2>Счёт команд</h2><div id="displayTeams" class="teams"></div></div>
+<div class="card"><h2>Игровое поле</h2><div id="displayBoard" class="board"></div></div>
+</section>
+</div>
+<footer>СВОЯК · играйте честно, спорьте громко, баллы считайте точно.</footer>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script>
+const firebaseConfig = {
+ apiKey: "AIzaSyD8rRWUYf_UBcsKcKCFYxihH9dI_ZczcV7Y",
+ authDomain: "svoyak-family.firebaseapp.com",
+ databaseURL: "https://svoyak-family-default-rtdb.europe-west1.firebasedatabase.app",
+ projectId: "svoyak-family",
+ storageBucket: "svoyak-family.firebasestorage.app",
+ messagingSenderId: "191923782157",
+ appId: "1:191923782157:web:65e51bb2d468aa08778b44"
+};
+const rounds = [
+{name:"Раунд 1 · До полуночи",values:[200,400,600,800,1000],categories:[
+{name:"Троицк или Саракташ?",q:["В каком году возник железнодорожный посёлок Саракташ?","Ярмарка в Троицке была одной из крупнейших в Российской империи. Какой по значимости её обычно называли после Нижегородской и Ирбитской?","Кто участвовал в создании Саракташского краеведческого музея?","Какое новшество появилось в торговом пассаже братьев Яушевых в Троицке?","В каком году был основан Троицк как крепость?"],a:["1913 год.","Третьей по величине и значению.","Учитель, местные жители и школьники.","Электричество, телефон и лифт (в начале XX века).","1743 год."]},
+{name:"Назад в СССР",q:["Как назывался домашний прибор для просмотра диафильмов?","Что часто использовали, чтобы перемотать кассету карандашом?","Как назывался популярный советский игровой тир с пневматической винтовкой?","Как назывался советский переносной кассетный магнитофон, выпускавшийся с конца 1960-х?","Что лишнее: «Весна-306», «Электроника-302», «Аккорд-201»?"],a:["Фильмоскоп.","Карандаш вставляли в катушку кассеты и крутили.","«Снайпер».","«Десна».","«Аккорд-201» — это проигрыватель виниловых пластинок, остальные — магнитофоны."]},
+{name:"Увеличь и угадай",q:["Что за мелкие точки на поверхности клубники?","Что изображено на макрофотографии снежинки?","Что создаёт яркие переливы на крыльях некоторых бабочек?","Из чего состоит наружный слой шерстяного волокна?","Как называется узел механических часов, который регулирует ход механизма?"],a:["Семянки — маленькие сухие плодики.","Ледяной кристалл.","Микроскопические чешуйки, создающие структурную окраску.","Кутикула из кератиновых чешуек.","Анкерный спуск."]},
+{name:"Назови два",q:["Назовите две планеты Солнечной системы, кроме Сатурна, у которых есть кольца.","Назовите два современных вида яйцекладущих млекопитающих.","Назовите два государства, полностью окружённых территорией Италии.","Назовите два химических элемента, жидких примерно при комнатной температуре.","Назовите две страны, на флагах которых одинаковые цвета: белый, синий и красный, но полосы расположены по-разному."],a:["Юпитер, Уран или Нептун. Любые две.","Утконос и ехидны (принимается: короткоклювая/длинноклювая ехидна).","Ватикан и Сан-Марино.","Ртуть и бром.","Россия и Нидерланды."]},
+{name:"Это правда или бред?",q:["У осьминога три сердца.","Молния никогда не ударяет в одно и то же место дважды.","С ботанической точки зрения банан — ягода, а клубника — нет.","Великую Китайскую стену можно увидеть с Луны невооружённым глазом.","Золотая рыбка помнит только три секунды."],a:["Правда.","Бред. Молния может многократно попадать в одно место.","Правда.","Бред.","Бред. У золотых рыбок память значительно дольше."]}
+]},
+{name:"Раунд 2 · После полуночи",values:[400,800,1200,1600,2000],categories:[
+{name:"Мемология",q:["Как называется популярный мемный персонаж/образ «Черемша»?","Что обычно означает мем «6–7»?","Кого в интернет-сленге называют «воздуханом»?","Кто такой «Данил Колбасенко» в контексте мемов?","Какое из этих слов — выдуманный мемный вариант: «Пэтрик капусточка», «я клубника ты клубника», «Бурмалда»?"],a:["«Черемша» — мемный образ/персонаж; ведущая принимает узнаваемое описание.","У него нет устойчивого конкретного значения, это абсурдный мем.","Человека, который много обещает или хвастается, но не делает.","Мемный персонаж/образ из интернет-культуры.","«Бурмалда»."]},
+{name:"Шлакоблокунь",q:["Соедините без подсказки: безе + зебра.","Соедините: барабан + банан.","Соедините: шмель + мельница.","Соедините: бегемот + мотоцикл.","Как называется гибрид Ксюши и воздушного шарика?"],a:["Безебра.","Барабанан.","Шмельница.","Бегемотоцикл.","Ксюшарик."]},
+{name:"Мужской разговор",q:["Как называется этот ручной инструмент с регулируемым раскрытием губок?","Зачем на автомобильной шине делают рисунок протектора?","Что такое офсайд в футболе?","Почему WD-40 так называется?","Зачем автомобилю дифференциал?"],a:["Разводной (газовый/шведский — в зависимости от изображения; точнее: разводной ключ).","Для сцепления с дорогой и отвода воды, чтобы снижать риск аквапланирования.","Положение вне игры: игрок атакующей команды в момент передачи находится ближе к воротам соперника, чем мяч и предпоследний соперник, и участвует в игре.","Это 40-я попытка формулы вытесняющего воду состава (Water Displacement, 40th formula).","Чтобы ведущие колёса могли вращаться с разной скоростью, например в повороте."]},
+{name:"Женский клуб",q:["Какое платье Коко Шанель сделала символом элегантной простоты?","Кто изобрёл современный автомобильный стеклоочиститель?","Что показывает число SPF на солнцезащитном креме?","Почему духи Chanel No. 5 получили такое название?","Под каким мужским псевдонимом публиковалась писательница Мэри Энн Эванс?"],a:["Маленькое чёрное платье.","Мэри Андерсон.","Уровень защиты от UVB-излучения при правильном нанесении.","Это был пятый образец аромата, выбранный Коко Шанель.","Джордж Элиот."]},
+{name:"Угадай по звуку",q:["Гром и молния (звук грозы).","Механическая печатная машинка.","Звук dial-up модема при подключении к интернету.","Проигрыватель виниловых пластинок.","Матричный принтер."],a:["Гроза: гром.","Печатная машинка.","Модемное соединение.","Виниловый проигрыватель.","Матричный принтер."]}
+]}
+];
+const finalQuestions=[
+["Русский язык","Как называется часть речи, обозначающая признак действия и отвечающая на вопросы «как? где? когда?»","Наречие."],
+["Алгебра","Решите уравнение: x² − 5x + 6 = 0.","x = 2 или x = 3."],
+["Геометрия","В прямоугольном треугольнике катеты равны 6 и 8. Чему равна гипотенуза?","10."],
+["Литература","Кто написал роман «Отцы и дети»?","Иван Сергеевич Тургенев."],
+["История","В каком году произошло Крещение Руси?","988 год."],
+["География","Какое тёплое течение смягчает климат Западной Европы?","Северо-Атлантическое течение."],
+["Биология","Какая органелла клетки производит основную часть АТФ при клеточном дыхании?","Митохондрия."],
+["Химия","Какой газ выделяется при реакции цинка с соляной кислотой?","Водород."],
+["Физика","Как называется физическая величина, равная произведению массы на скорость?","Импульс тела."],
+["Английский язык","Преобразуйте в Passive Voice: «She has written a letter».","A letter has been written by her."]
+];
+let app,auth,db,user,roomRef,roomCode="",state=null,currentQuestion=null,mode="";
+const $=id=>document.getElementById(id);
+function status(t,cls=""){ $("connection").textContent=t;$("connection").className="status "+cls;}
+function show(id){["home","host","display"].forEach(x=>$(x).classList.toggle("hidden",x!==id));}
+function err(e){console.error(e);$("homeMsg").textContent=(e&&e.message)||String(e);status("Ошибка соединения","err");}
+async function init(){try{if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);auth=firebase.auth();db=firebase.database();await auth.signInAnonymously();user=auth.currentUser;status("Firebase подключён","ok");}catch(e){err(e);throw e;}}
+function makeCode(){return Math.random().toString(36).slice(2,7).toUpperCase();}
+function blankState(){return {round:0,selected:null,revealed:false,teams:[{name:"Команда 1",score:0},{name:"Команда 2",score:0}],used:{},questionText:"Ожидаем первый вопрос",answerText:"",value:0};}
+function publicState(s){return {round:s.round,selected:s.selected,revealed:s.revealed,teams:s.teams,used:s.used,questionText:s.questionText,answerText:s.revealed?s.answerText:"",value:s.value,roundName:s.round===2?"Финал":rounds[s.round].name};}
+async function save(){if(!roomRef||!state)return;await roomRef.update({public:publicState(state),private:{answerText:state.answerText,selected:state.selected}});}
+async function startHost(){try{await init();state=blankState();roomCode=makeCode();roomRef=db.ref("rooms/"+roomCode);await roomRef.set({ownerUid:user.uid,public:publicState(state),private:{answerText:"",selected:null}});$("roomCode").textContent=roomCode;$("hostStatus").textContent="Комната создана";show("host");renderHost();}catch(e){err(e);}}
+function renderTeams(){const host=$("teams"),disp=$("displayTeams");host.innerHTML="";disp.innerHTML="";$("teamSelect").innerHTML="";(state?.teams||[]).forEach((t,i)=>{let el=document.createElement("div");el.className="team";el.innerHTML="<strong></strong><div class='score'></div>";el.querySelector("strong").textContent=t.name;el.querySelector(".score").textContent=t.score;host.append(el);let d=el.cloneNode(true);disp.append(d);let opt=document.createElement("option");opt.value=i;opt.textContent=t.name;$("teamSelect").append(opt);});}
+function currentRound(){return state.round<2?rounds[state.round]:null;}
+function boardHtml(target,isHost){target.innerHTML="";if(state.round>=2){target.innerHTML="<div class='category'>ФИНАЛ · 10 предметов</div>";return;}const r=currentRound();r.categories.forEach((cat,ci)=>{let h=document.createElement("div");h.className="category";h.textContent=cat.name;target.append(h);});for(let qi=0;qi<5;qi++){r.categories.forEach((cat,ci)=>{let key=state.round+"-"+ci+"-"+qi;let b=document.createElement("button");b.className="cell"+(state.used[key]?" used":"");b.textContent=r.values[qi];b.disabled=!!state.used[key]||!isHost;b.addEventListener("click",()=>selectQuestion(ci,qi));target.append(b);});}}
+function renderHost(){renderTeams();$("roundName").textContent=state.round===2?"Финал":rounds[state.round].name;$("questionValue").textContent=state.value?state.value+" баллов":"Выбери вопрос";$("hostQuestion").textContent=state.questionText;$("hostAnswer").textContent=state.answerText;$("hostAnswer").classList.toggle("hidden",!state.revealed);$("revealBtn").disabled=!state.selected||state.revealed;boardHtml($("hostBoard"),true);}
+function renderDisplay(s){$("displayCode").textContent=roomCode;$("displayRound").textContent=s.roundName||"СВОЯК";$("displayQuestion").textContent=s.questionText||"Ожидаем ведущую…";$("displayAnswer").textContent=s.answerText||"";$("displayAnswer").classList.toggle("hidden",!s.revealed);$("displayTeams").innerHTML="";(s.teams||[]).forEach(t=>{let e=document.createElement("div");e.className="team";let n=document.createElement("strong");n.textContent=t.name;let sc=document.createElement("div");sc.className="score";sc.textContent=t.score;e.append(n,sc);$("displayTeams").append(e);});if(s.round<2){let old=state;state={...state,...s};boardHtml($("displayBoard"),false);state=old;}else $("displayBoard").innerHTML="<div class='category'>ФИНАЛ</div>";}
+async function selectQuestion(ci,qi){let r=rounds[state.round],cat=r.categories[ci],key=state.round+"-"+ci+"-"+qi;state.selected={ci,qi,key};state.questionText=cat.q[qi];state.answerText=cat.a[qi];state.value=r.values[qi];state.revealed=false;state.used[key]=true;await save();renderHost();}
+$("hostBtn").onclick=startHost;
+$("displayBtn").onclick=()=>{$("displayJoin").classList.remove("hidden");$("homeMsg").textContent="";};
+$("joinBtn").onclick=async()=>{try{await init();roomCode=$("joinCode").value.trim().toUpperCase();if(!roomCode)throw new Error("Введи код комнаты.");roomRef=db.ref("rooms/"+roomCode);let snap=await roomRef.child("public").once("value");if(!snap.exists())throw new Error("Комната не найдена. Проверь код.");show("display");renderDisplay(snap.val());roomRef.child("public").on("value",s=>{if(s.exists())renderDisplay(s.val());});}catch(e){$("homeMsg").textContent=e.message;status("Не удалось подключиться","err");}};
+$("revealBtn").onclick=async()=>{state.revealed=true;await save();renderHost();};
+$("nextRoundBtn").onclick=async()=>{if(state.round<2){state.round++;state.selected=null;state.revealed=false;state.value=0;state.questionText=state.round===2?"Финальный раунд: ведущая читает вопрос из списка предметов.":"Выбери вопрос на игровом поле.";state.answerText="";await save();renderHost();}else{alert("Это последний раунд.");}};
+$("addTeam").onclick=async()=>{if(state.teams.length>=6)return alert("Максимум 6 команд.");state.teams.push({name:"Команда "+(state.teams.length+1),score:0});await save();renderHost();};
+$("renameTeams").onclick=async()=>{for(let i=0;i<state.teams.length;i++){let n=prompt("Название команды:",state.teams[i].name);if(n&&n.trim())state.teams[i].name=n.trim();}await save();renderHost();};
+async function changeScore(sign){let i=Number($("teamSelect").value);if(!state.teams[i])return;state.teams[i].score+=sign*Number(state.value||0);await save();renderHost();}
+$("plusScore").onclick=()=>changeScore(1);$("minusScore").onclick=()=>changeScore(-1);
+const params=new URLSearchParams(location.search);if(params.get("mode")==="display")$("displayBtn").click();
+</script>
+</body></html>
