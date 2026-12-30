@@ -1,15 +1,16 @@
 <!doctype html>
 <html lang="ru">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>СВОЯК — синхронизация</title>
 <style>
 :root{--bg:#081321;--p:#102238;--p2:#172d45;--gold:#e7bd69;--gold2:#f6dfa6;--muted:#9fb0c2;--line:#29415b;--white:#f7f4ed}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#183451,#081321 62%);color:var(--white);font-family:system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
 header{padding:18px 22px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px}.logo{color:var(--gold);font-weight:900;letter-spacing:.18em;font-size:23px}.tag{color:var(--muted);font-size:11px;letter-spacing:.14em}
 main{max-width:900px;margin:auto;padding:26px 20px}.eyebrow{color:var(--gold);font-size:11px;letter-spacing:.17em;text-transform:uppercase}h1{font-size:clamp(28px,5vw,46px);margin:8px 0 12px;color:var(--gold2)}h2{font-size:20px;margin:0 0 12px}.muted{color:var(--muted);line-height:1.5}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:24px 0}.panel{background:linear-gradient(145deg,#132940,#0d1d2d);border:1px solid var(--line);border-radius:18px;padding:20px}.device{font-size:38px}.panel p{color:var(--muted);line-height:1.5}.pill{display:inline-block;color:#172131;background:linear-gradient(135deg,#d9ae5d,#f0d99e);padding:5px 9px;border-radius:20px;font-size:11px;font-weight:800}
-button,input,textarea{font:inherit}button{border:1px solid var(--line);border-radius:11px;padding:12px 15px;background:var(--p2);color:var(--white);font-weight:700;cursor:pointer}button.primary{background:linear-gradient(135deg,#d9ae5d,#f0d99e);color:#182131;border:0}button:disabled{opacity:.45;cursor:not-allowed}
-input,textarea{width:100%;background:#081725;border:1px solid var(--line);border-radius:10px;padding:13px;color:var(--white);margin:6px 0 12px}textarea{min-height:95px;resize:vertical}
+button,input,textarea,select{font:inherit}button{border:1px solid var(--line);border-radius:11px;padding:12px 15px;background:var(--p2);color:var(--white);font-weight:700;cursor:pointer}button.primary{background:linear-gradient(135deg,#d9ae5d,#f0d99e);color:#182131;border:0}button:disabled{opacity:.45;cursor:not-allowed}
+input,textarea,select{width:100%;background:#081725;border:1px solid var(--line);border-radius:10px;padding:13px;color:var(--white);margin:6px 0 12px}textarea{min-height:95px;resize:vertical}
 .hidden{display:none!important}.scores{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0}.score{background:#142b42;border:1px solid var(--line);border-radius:13px;padding:14px;text-align:center}.score small{color:var(--muted);display:block}.score b{font-size:30px;color:var(--gold2)}
 .q{font-size:clamp(20px,3vw,30px);line-height:1.35;margin:14px 0}.answer{border:1px dashed var(--gold);border-radius:12px;padding:13px;color:var(--gold2);margin:12px 0}
 .note{border-left:3px solid var(--gold);padding:10px 13px;background:#211e18;color:#f4d99e;border-radius:0 10px 10px 0;font-size:13px;line-height:1.45;margin:16px 0}
@@ -26,8 +27,9 @@ input,textarea{width:100%;background:#081725;border:1px solid var(--line);border
 <div class="grid">
 <div class="panel"><div class="device">🎛️</div><h2>Пульт ведущей</h2><p>Создать комнату, отправить вопрос, показать ответ и менять счёт.</p><button class="primary" onclick="startHost()">Открыть пульт</button></div>
 <div class="panel"><div class="device">📺</div><h2>Экран игроков</h2><p>Подключиться по коду комнаты. Правильный ответ скрыт до команды ведущей.</p><button class="primary" onclick="show('join')">Подключить экран</button></div>
-</div><div class="note">Это техническая версия для проверки связи между двумя устройствами. Полный набор категорий, вопросов, картинок, звуков и финал добавим в игровую сборку после проверки синхронизации.</div>
-<div class="status" id="homeStatus">Подключение к Firebase ещё не проверено.</div>
+</div>
+<div class="note">Это техническая версия для проверки связи между двумя устройствами. Полный набор категорий, вопросов, картинок, звуков и финал добавим в игровую сборку после проверки синхронизации.</div>
+<div class="status" id="homeStatus">Подключение к Firebase…</div>
 </section>
 <section id="join" class="hidden">
 <div class="eyebrow">Публичный экран</div><h1>Подключение к игре</h1>
@@ -58,7 +60,7 @@ input,textarea{width:100%;background:#081725;border:1px solid var(--line);border
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <script>
 const firebaseConfig = {
- apiKey: "AIzaSyD8rRWUYf_UBcsKcCFYxihH9dI_ZczcV7Y",
+ apiKey: "AIzaSyD8rRWUYf_UBcsKCFYxihH9dI_ZczcV7Y",
  authDomain: "svoyak-family.firebaseapp.com",
  databaseURL: "https://svoyak-family-default-rtdb.europe-west1.firebasedatabase.app",
  projectId: "svoyak-family",
@@ -67,35 +69,177 @@ const firebaseConfig = {
  appId: "1:191923782157:web:65e51bb2d468aa08778b44"
 };
 const teams=["Володины-старшие","Володины-младшие","Каплины"];
-let db=null, auth=null, uid=null, room=null, role=null, privateAnswer="";
-function show(id){["home","join","host","tv"].forEach(x=>document.getElementById(x).classList.toggle("hidden",x!==id));}
-function status(id,msg){document.getElementById(id).textContent=msg;}
-function makeCode(){const chars="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";let s="";for(let i=0;i<6;i++)s+=chars[Math.floor(Math.random()*chars.length)];return s;}
+let db=null, auth=null, uid=null, room=null, role=null, privateAnswer="", firebaseInitPromise=null;
+
+function show(id){
+ ["home","join","host","tv"].forEach(x=>document.getElementById(x).classList.toggle("hidden",x!==id));
+}
+function status(id,msg){
+ const el=document.getElementById(id);
+ if(el) el.textContent=msg;
+}
+function makeCode(){
+ const chars="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+ let s="";
+ for(let i=0;i<6;i++) s+=chars[Math.floor(Math.random()*chars.length)];
+ return s;
+}
 function initFirebase(){
- try{if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);auth=firebase.auth();db=firebase.database();
- return auth.signInAnonymously().then(c=>{uid=c.user.uid;status("homeStatus","Firebase подключён. Можно создать комнату на планшете или подключить экран.");}).catch(e=>{status("homeStatus","Ошибка входа: "+e.message+" Проверь, включён ли Anonymous в Firebase Authentication.");throw e;});
- }catch(e){status("homeStatus","Ошибка Firebase: "+e.message);throw e;}
+ if(firebaseInitPromise) return firebaseInitPromise;
+ firebaseInitPromise=(async()=>{
+  if(!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+  auth=firebase.auth();
+  db=firebase.database();
+  let user=auth.currentUser;
+  if(!user){
+   const credential=await auth.signInAnonymously();
+   user=credential.user;
+  }
+  uid=user.uid;
+  status("homeStatus","Firebase подключён. Можно создать комнату на планшете или подключить экран.");
+  return user;
+ })().catch(error=>{
+  firebaseInitPromise=null;
+  status("homeStatus","Ошибка входа в Firebase: "+error.message);
+  throw error;
+ });
+ return firebaseInitPromise;
 }
 async function startHost(){
- show("host");status("hostStatus","Подключаемся и создаём комнату…");
- try{if(!uid)await initFirebase();let code=makeCode();let ref=db.ref("rooms/"+code);while((await ref.child("public").once("value")).exists()){code=makeCode();ref=db.ref("rooms/"+code);}
- await ref.set({ownerUid:uid,public:{scores:[0,0,0],question:null,answerShown:false,answer:null,updatedAt:Date.now()},private:{answer:""}});
- room=code;role="host";document.getElementById("roomCode").textContent=code;status("hostStatus","Комната создана. Введи этот код на телефоне, подключённом к ТВ.");listenPublic();listenPrivate();
- }catch(e){status("hostStatus","Не удалось создать комнату: "+e.message);}
+ show("host");
+ status("hostStatus","Подключаемся и создаём комнату…");
+ try{
+  const user=await initFirebase();
+  const currentUser=auth.currentUser;
+  if(!currentUser || currentUser.uid!==user.uid) throw new Error("Сессия авторизации изменилась. Обнови страницу и попробуй снова.");
+  let code=makeCode();
+  let ref=db.ref("rooms/"+code);
+  let attempts=0;
+  while((await ref.child("public").once("value")).exists()){
+   attempts++;
+   if(attempts>20) throw new Error("Не удалось подобрать свободный код. Попробуй ещё раз.");
+   code=makeCode();
+   ref=db.ref("rooms/"+code);
+  }
+  await ref.set({
+   ownerUid:currentUser.uid,
+   public:{scores:[0,0,0],question:null,answerShown:false,answer:null,updatedAt:Date.now()},
+   private:{answer:""}
+  });
+  room=code;
+  role="host";
+  document.getElementById("roomCode").textContent=code;
+  status("hostStatus","Комната создана. Введи этот код на телефоне, подключённом к ТВ.");
+  listenPublic();
+  listenPrivate();
+ }catch(error){
+  status("hostStatus","Не удалось создать комнату: "+error.message);
+ }
 }
 async function joinRoom(){
- const code=document.getElementById("roomInput").value.trim().toUpperCase();if(!/^[A-HJ-NP-Z2-9]{6}$/.test(code)){status("joinStatus","Нужен шестизначный код комнаты.");return;}
- try{if(!uid)await initFirebase();const ref=db.ref("rooms/"+code+"/public");const snap=await ref.once("value");if(!snap.exists()){status("joinStatus","Комната не найдена. Проверь код и попробуй ещё раз.");return;}
- room=code;role="tv";show("tv");document.getElementById("tvRoom").textContent="Комната "+code;status("tvStatus","Подключено. Ждём ведущую.");listenPublic();
- }catch(e){status("joinStatus","Не удалось подключиться: "+e.message);}
+ const code=document.getElementById("roomInput").value.trim().toUpperCase();
+ if(!/^[A-HJ-NP-Z2-9]{6}$/.test(code)){
+  status("joinStatus","Нужен шестизначный код комнаты.");
+  return;
+ }
+ try{
+  await initFirebase();
+  const ref=db.ref("rooms/"+code+"/public");
+  const snap=await ref.once("value");
+  if(!snap.exists()){
+   status("joinStatus","Комната не найдена. Проверь код и попробуй ещё раз.");
+   return;
+  }
+  room=code;
+  role="tv";
+  show("tv");
+  document.getElementById("tvRoom").textContent="Комната "+code;
+  status("tvStatus","Подключено. Ждём ведущую.");
+  listenPublic();
+ }catch(error){
+  status("joinStatus","Не удалось подключиться: "+error.message);
+ }
 }
-function listenPublic(){db.ref("rooms/"+room+"/public").on("value",snap=>{const p=snap.val();if(!p)return;renderScores(p.scores||[0,0,0]);if(role==="tv"){document.getElementById("tvQuestion").textContent=p.question||"Ждём вопрос ведущей.";const a=document.getElementById("tvAnswer");if(p.answerShown&&p.answer){a.textContent="Ответ: "+p.answer;a.classList.remove("hidden");}else{a.textContent="";a.classList.add("hidden");}}});}
-function listenPrivate(){db.ref("rooms/"+room+"/private/answer").on("value",s=>{privateAnswer=s.val()||"";});}
-function renderScores(s){const html=s.map((v,i)=>`<div class="score"><small>${teams[i]}</small><b>${v||0}</b></div>`).join("");document.getElementById("hostScores").innerHTML=html;document.getElementById("tvScores").innerHTML=html;}
-async function sendQuestion(){const q=document.getElementById("questionInput").value.trim();const a=document.getElementById("answerInput").value.trim();if(!q||!a){status("hostStatus","Заполни и вопрос, и правильный ответ.");return;}privateAnswer=a;try{await db.ref("rooms/"+room).update({private:{answer:a}});await db.ref("rooms/"+room+"/public").update({question:q,answerShown:false,answer:null,updatedAt:Date.now()});status("hostStatus","Вопрос отправлен. Ответ скрыт на ТВ.");}catch(e){status("hostStatus","Ошибка отправки: "+e.message);}}
-async function revealAnswer(){if(!privateAnswer){status("hostStatus","Сначала отправь вопрос с ответом.");return;}try{await db.ref("rooms/"+room+"/public").update({answerShown:true,answer:privateAnswer,updatedAt:Date.now()});status("hostStatus","Ответ показан на ТВ.");}catch(e){status("hostStatus","Ошибка: "+e.message);}}
-async function hideQuestion(){try{await db.ref("rooms/"+room+"/public").update({question:null,answerShown:false,answer:null,updatedAt:Date.now()});await db.ref("rooms/"+room+"/private").update({answer:""});privateAnswer="";document.getElementById("questionInput").value="";document.getElementById("answerInput").value="";}catch(e){status("hostStatus","Ошибка: "+e.message);}}
-async function changeScore(dir){const t=+document.getElementById("teamSelect").value;const n=Number(document.getElementById("pointsInput").value)||0;try{const ref=db.ref("rooms/"+room+"/public/scores");const s=await ref.once("value");let scores=s.val()||[0,0,0];scores[t]=(scores[t]||0)+dir*n;await ref.set(scores);}catch(e){status("hostStatus","Не удалось изменить счёт: "+e.message);}}
+function listenPublic(){
+ db.ref("rooms/"+room+"/public").on("value",snap=>{
+  const p=snap.val();
+  if(!p) return;
+  renderScores(p.scores||[0,0,0]);
+  if(role==="tv"){
+   document.getElementById("tvQuestion").textContent=p.question||"Ждём вопрос ведущей.";
+   const answerEl=document.getElementById("tvAnswer");
+   if(p.answerShown&&p.answer){
+    answerEl.textContent="Ответ: "+p.answer;
+    answerEl.classList.remove("hidden");
+   }else{
+    answerEl.textContent="";
+    answerEl.classList.add("hidden");
+   }
+  }
+ });
+}
+function listenPrivate(){
+ db.ref("rooms/"+room+"/private/answer").on("value",snap=>{
+  privateAnswer=snap.val()||"";
+ });
+}
+function renderScores(scores){
+ const html=scores.map((value,index)=>`<div class="score"><small>${teams[index]}</small><b>${value||0}</b></div>`).join("");
+ document.getElementById("hostScores").innerHTML=html;
+ document.getElementById("tvScores").innerHTML=html;
+}
+async function sendQuestion(){
+ const question=document.getElementById("questionInput").value.trim();
+ const answer=document.getElementById("answerInput").value.trim();
+ if(!room){status("hostStatus","Сначала создай комнату.");return;}
+ if(!question||!answer){status("hostStatus","Заполни и вопрос, и правильный ответ.");return;}
+ privateAnswer=answer;
+ try{
+  await db.ref("rooms/"+room+"/private").update({answer:answer});
+  await db.ref("rooms/"+room+"/public").update({question:question,answerShown:false,answer:null,updatedAt:Date.now()});
+  status("hostStatus","Вопрос отправлен. Ответ скрыт на ТВ.");
+ }catch(error){
+  status("hostStatus","Ошибка отправки: "+error.message);
+ }
+}
+async function revealAnswer(){
+ if(!room){status("hostStatus","Сначала создай комнату.");return;}
+ if(!privateAnswer){status("hostStatus","Сначала отправь вопрос с ответом.");return;}
+ try{
+  await db.ref("rooms/"+room+"/public").update({answerShown:true,answer:privateAnswer,updatedAt:Date.now()});
+  status("hostStatus","Ответ показан на ТВ.");
+ }catch(error){
+  status("hostStatus","Ошибка: "+error.message);
+ }
+}
+async function hideQuestion(){
+ if(!room){status("hostStatus","Сначала создай комнату.");return;}
+ try{
+  await db.ref("rooms/"+room+"/public").update({question:null,answerShown:false,answer:null,updatedAt:Date.now()});
+  await db.ref("rooms/"+room+"/private").update({answer:""});
+  privateAnswer="";
+  document.getElementById("questionInput").value="";
+  document.getElementById("answerInput").value="";
+  status("hostStatus","Вопрос и ответ сброшены.");
+ }catch(error){
+  status("hostStatus","Ошибка: "+error.message);
+ }
+}
+async function changeScore(direction){
+ if(!room){status("hostStatus","Сначала создай комнату.");return;}
+ const team=Number(document.getElementById("teamSelect").value);
+ const points=Number(document.getElementById("pointsInput").value)||0;
+ try{
+  const ref=db.ref("rooms/"+room+"/public/scores");
+  const snapshot=await ref.once("value");
+  const scores=snapshot.val()||[0,0,0];
+  scores[team]=(scores[team]||0)+direction*points;
+  await ref.set(scores);
+ }catch(error){
+  status("hostStatus","Не удалось изменить счёт: "+error.message);
+ }
+}
 initFirebase().catch(()=>{});
 </script>
-</body></html>
+</body>
+</html>
